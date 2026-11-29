@@ -86,9 +86,9 @@ gaps.inner.vertical   = 10
 gaps.outer.left       = 10
 gaps.outer.bottom     = 10
 gaps.outer.right      = 10
-# top = SketchyBar's 5px from the top + height 28 + 10px gap under the bar, like Waybar's exclusive zone.
-# The MacBook's notch keeps 32px reserved even with the menu bar auto-hidden, so 43 - 32 = 11 there.
-gaps.outer.top        = [{ monitor.'built-in' = 11 }, 43]
+# top = SketchyBar's 10px from the top + height 32 + 10px gap under the bar, like Waybar's exclusive zone.
+# The MacBook's notch keeps 32px reserved even with the menu bar auto-hidden, so 52 - 32 = 20 there.
+gaps.outer.top        = [{ monitor.'built-in' = 20 }, 52]
 
 # ---------------------------------------------------------------------------
 # Window rules (hyprland `windowrule = float, ...`)
