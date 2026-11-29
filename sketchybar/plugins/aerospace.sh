@@ -14,6 +14,9 @@
 # (the width change animates); on screen elsewhere = a bright dot; everything else
 # = a muted dot. S (scratchpad) is tinted magenta. Workspaces AeroSpace invents
 # (e.g. "11") get a dot cloned on the fly.
+# App icons: each dot is followed by the icons of the apps on that workspace
+# (sketchybar-app-font, one per app, at most 4, or 2 on the notched MacBook screen),
+# bright on the focused workspace.
 # Title: only on the focused monitor's bar; left of the notch on the MacBook screen.
 # Flourishes: the newly focused dot hops once; a changed title fades in.
 
@@ -25,6 +28,7 @@ umask 077                       # runtime files are private to this user
 
 KNOWN=" 1 2 3 4 5 6 7 8 9 10 S "
 WS_DOT=8 WS_PILL=24              # dot / focused pill width (height 8, see sketchybarrc)
+WS_MAX_ICONS=4                   # app icons per workspace
 RUNDIR="${SKETCHYBAR_RUNDIR:-$(getconf DARWIN_USER_TEMP_DIR)sketchybar}"
 mkdir -m 700 -p "$RUNDIR"
 LOCK="$RUNDIR/controller.lock"
@@ -52,8 +56,27 @@ render() {
   [ -z "$ws_state" ] && return   # AeroSpace busy/not running: keep the current bar
 
   local args=() shown=" " new_items=0
-  local ws display mon visible focused app bg width item
+  local ws display mon visible focused app bg width item icons icolor v
   local f_display="" f_mon="" f_layout="" f_ws="" root_layout
+
+  # App icons per workspace, into ic_<ws> (bash 3.2: no associative arrays).
+  # One icon per app; workspace names reaching here are [A-Za-z0-9_-] only.
+  local _id wws wapp _rest
+  unset "${!ic_@}"   # left over from the previous redraw in this run
+  if [ "$APP_ICONS" = "on" ]; then
+    while IFS='|' read -r _id wws wapp _rest; do
+      case "$wws" in '' | *[!A-Za-z0-9_-]*) continue ;; esac
+      v="ic_${wws//-/_}"
+      icons="${!v}"
+      icon_map "$wapp"
+      case " $icons " in *" $APP_ICON "*) continue ;; esac
+      set -- $icons
+      [ "$#" -ge "$WS_MAX_ICONS" ] && continue
+      printf -v "$v" '%s' "${icons:+$icons }$APP_ICON"
+    done <<EOF
+$win_state
+EOF
+  fi
 
   while IFS='|' read -r ws display mon visible focused root_layout; do
     [ -z "$ws" ] && continue
@@ -73,15 +96,24 @@ render() {
 
     width=$WS_DOT
     if [ "$focused" = "true" ]; then
-      bg=$WS_ACTIVE_BG; width=$WS_PILL
+      bg=$WS_ACTIVE_BG; width=$WS_PILL; icolor=$WS_ICON_ACTIVE
       f_display="$display"; f_mon="$mon"; f_layout="$root_layout"; f_ws="$ws"
     elif [ "$visible" = "true" ]; then
-      bg=$WS_VISIBLE_BG; [ "$ws" = S ] && bg=$WS_SPECIAL_VISIBLE_BG
+      bg=$WS_VISIBLE_BG; [ "$ws" = S ] && bg=$WS_SPECIAL_VISIBLE_BG; icolor=$WS_ICON_VISIBLE
     else
-      bg=$WS_INACTIVE_BG; [ "$ws" = S ] && bg=$WS_SPECIAL_BG
+      bg=$WS_INACTIVE_BG; [ "$ws" = S ] && bg=$WS_SPECIAL_BG; icolor=$WS_ICON_INACTIVE
     fi
 
     args+=(--set "$item" drawing=on display="$display" icon.width=$width icon.background.color=$bg)
+    v="ic_${ws//-/_}"; icons="${!v}"
+    case "$mon" in [Bb]uilt-in*)   # left of the notch: room is short, 2 icons
+      set -- $icons; [ "$#" -gt 2 ] && icons="$1 $2" ;;
+    esac
+    if [ -n "$icons" ]; then
+      args+=(label.drawing=on label="$icons" label.color=$icolor)
+    else
+      args+=(label.drawing=off)
+    fi
   done <<EOF
 $ws_state
 EOF

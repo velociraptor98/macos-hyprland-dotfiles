@@ -16,7 +16,9 @@ case "$SENDER" in
     ;;
   mouse.clicked)
     if [ "$BUTTON" = "right" ]; then
-      osascript -e 'set volume output muted (not output muted of (get volume settings))'
+      # HDMI/DisplayPort outputs have no mute or volume ("missing value"): do nothing.
+      osascript -e 'set m to output muted of (get volume settings)' \
+                -e 'if m is not missing value then set volume output muted (not m)'
     else
       island_popup_toggle status_island "volume.slider volume.settings" "battery.source battery.time battery.settings"
     fi
@@ -25,7 +27,8 @@ case "$SENDER" in
     # Only set it: the volume_change event that follows redraws the item, so
     # reading the volume back here would be a second ~100ms osascript per notch.
     if [ "${SCROLL_DELTA:-0}" -gt 0 ]; then step=5; else step=-5; fi
-    osascript -e "set volume output volume ((output volume of (get volume settings)) + $step)"
+    osascript -e 'set v to output volume of (get volume settings)' \
+              -e "if v is not missing value then set volume output volume (v + $step)"
     exit 0
     ;;
 esac

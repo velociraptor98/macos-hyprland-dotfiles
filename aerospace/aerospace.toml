@@ -62,7 +62,7 @@ focus-follows-mouse.enabled = true
 
 # Hyprland warps the cursor to the window you focus with the keyboard
 # (cursor:no_warps = false). Needed so focus-follows-mouse doesn't steal focus back.
-# The sketchybar trigger keeps the bar's window title + workspace app icons live.
+# The sketchybar trigger keeps the bar's window title + layout indicator live.
 on-focus-changed = [
     'move-mouse window-lazy-center',
     'exec-and-forget sketchybar --trigger aerospace_focus_change',

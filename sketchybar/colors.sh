@@ -25,12 +25,12 @@ export PURPLE=0xff9d7cd8
 
 export TRANSPARENT=0x00000000
 
-# Glass look: hairline light edge + soft shadow (bar strips and popups)
+# Glass look: hairline light edge + soft shadow (islands and popups)
 export EDGE=0x14c0caf5        # FG at 8%: barely-there rim
 export EDGE_HOVER=0x40c0caf5  # FG at 25%
 export SHADOW=0x66000000      # black at 40%
 export DIVIDER=0x1fc0caf5     # FG at 12%: separators inside an island
-export ALERT_EDGE=0xccf7768e  # RED at 80%: ring around the status group while something is critical
+export ALERT_EDGE=0xccf7768e  # RED at 80%: status island edge while something is critical
 
 # Semantic
 export ACCENT=$BLUE
@@ -41,6 +41,11 @@ export WS_INACTIVE_BG=$COMMENT    # occupied, not on screen
 export WS_HOVER_BG=$FG
 export WS_SPECIAL_BG=0x99bb9af7   # the S (scratchpad) workspace: MAGENTA at 60%
 export WS_SPECIAL_VISIBLE_BG=$MAGENTA
+# App icons next to the dots
+export WS_ICON_ACTIVE=$FG
+export WS_ICON_VISIBLE=$FG_DARK
+export WS_ICON_INACTIVE=0x99a9b1d6   # FG_DARK at 60%
 
 # Status icons are monochrome; colour only means something (warning, charging, muted).
 export ICON_DIM=$FG_DARK
+export AWAKE=$YELLOW              # keep-awake (idle inhibitor) is on

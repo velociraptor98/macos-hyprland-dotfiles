@@ -2,13 +2,16 @@
 # ─────────────────────────────────────────────────────────────────────────────
 #  SketchyBar as Waybar — Hyprland-style bar for AeroSpace, Tokyo Night
 #
-#  (   ● ━━ ● ●   ▥  RESIZE      app · window title      cpu ⌇ temp mem │ wifi vol bat    date time )
+#  [  ] [ ● ━━ ● ● ] [▥] [RESIZE]    [ app · window title ]    [ cpu ⌇ temp mem │ wifi vol bat ] [ date time ]
 #
-#  One floating glass bar (split around the notch on a MacBook screen; plugins/bar_bg.sh),
-#  10px side margin = AeroSpace's 10px outer gaps, so bar and windows line up.
-#  Module groups ("islands") light up as a capsule on hover.
+#  Floating glass "islands" on a transparent bar, 10px side margin = AeroSpace's
+#  10px outer gaps, so bar and windows line up. Each island brightens on hover.
 #  Popups (click; close when the mouse leaves the bar): logo = power menu,
 #  date/time = calendar, battery = details, volume = slider (right click = mute).
+#  Hover tooltips (Waybar-style, after a short rest): window lists on the
+#  workspace dots, full window title, layout, CPU/memory top processes, network,
+#  battery, keep-awake; the date/time island shows the calendar.
+#  Workspace dots carry the icons of their apps; ☕ = keep awake (idle inhibitor).
 #  Mode pill shows key hints. ▥ = layout of the focused container.
 #  Multi-monitor: workspace pills, layout, mode and title follow their monitor.
 #  AeroSpace pushes events in via ~/.aerospace.toml:
@@ -75,18 +78,19 @@ APP_ICONS=off
 has_font "$APP_FONT" && APP_ICONS=on
 
 ##### Bar ######################################################################
-# The bar window is transparent: its glass is drawn per display by plugins/bar_bg.sh
-# (sketchybar's bar colour is global, and a notched screen needs a break in the middle).
-# The window shadow follows what is drawn, so it hugs the glass strips.
+# The bar window is transparent: each island draws its own glass and shadow.
+# The window is 12px taller than the 32px islands (6px above and below) so their
+# bottom edge and shadow aren't clipped; y_offset=4 keeps the islands at 10px from
+# the top (= AeroSpace's gap), spanning y 10–42.
 sketchybar --bar \
   position=top \
-  height=32 \
+  height=44 \
   y_offset=-50 \
   margin=10 \
   padding_left=0 \
   padding_right=0 \
   color=$TRANSPARENT \
-  shadow=on \
+  shadow=off \
   sticky=on \
   topmost=off
 
@@ -178,8 +182,8 @@ spacer gap.logo left 8
 ##### Left: workspaces (hyprland/workspaces) ###################################
 # Dots: each is the background of a blank, fixed-width icon (8px, or 24px for the
 # focused pill). Not the item's own background: a fixed-width item ignores its
-# padding, and the padding is what spaces the dots. Width and colour are set by
-# plugins/aerospace.sh.
+# padding, and the padding is what spaces the dots. The label holds the app icons
+# (sketchybar-app-font). Width, colours and icons are set by plugins/aerospace.sh.
 spacer ws_pad_l left 6
 
 for ws in 1 2 3 4 5 6 7 8 9 10 S; do
@@ -194,11 +198,15 @@ for ws in 1 2 3 4 5 6 7 8 9 10 S; do
       icon.background.height=8 \
       icon.background.corner_radius=4 \
       label.drawing=off \
+      label.font="$APP_FONT:Regular:14.0" \
+      label.padding_left=6 \
+      label.padding_right=0 \
+      label.y_offset=-1 \
       padding_left=5 \
       padding_right=5 \
       background.drawing=off \
       click_script="aerospace workspace $ws" \
-      script="$PLUGIN_DIR/workspace_mouse.sh" \
+      script="APP_ICONS=$APP_ICONS $PLUGIN_DIR/workspace_mouse.sh" \
     --subscribe "workspace.$ws" mouse.entered mouse.exited mouse.scrolled
 done
 
@@ -228,7 +236,7 @@ sketchybar --add item aerospace left \
 
 ##### Left: layout indicator ##################################################
 # Icon is set by the aerospace controller (focused monitor only).
-# Click = tiles horizontal/vertical, right click = accordion/tiles.
+# Click = tiles horizontal/vertical, right click = accordion/tiles. Hover = tooltip.
 sketchybar --add item layout left \
   --set layout "${island[@]}" \
     drawing=off \
@@ -237,8 +245,9 @@ sketchybar --add item layout left \
     icon.padding_left=12 \
     icon.padding_right=12 \
     label.drawing=off \
-    script="$PLUGIN_DIR/layout.sh" \
+    script="TIP=layout $PLUGIN_DIR/layout.sh" \
   --subscribe layout mouse.clicked mouse.entered mouse.exited
+tooltip layout left
 
 ##### Left: binding mode (hyprland/submap) + key hints ##########################
 sketchybar --add item mode left \
@@ -295,10 +304,11 @@ sketchybar --add item front_app center \
     label.padding_left=12 \
     label.padding_right=14 \
     label.color=$FG \
-    script="$PLUGIN_DIR/hover.sh" \
+    script="TIP=title $PLUGIN_DIR/hover.sh" \
     drawing=off \
   --subscribe front_app mouse.entered mouse.exited
-  # content + placement are set by the aerospace controller
+  # content + placement are set by the aerospace controller; hover = full title
+tooltip front_app center
 [ "$APP_ICONS" = "on" ] && sketchybar --set front_app label.padding_left=0
 
 # Titles change without events (tab switches): a cheap check that only asks the
@@ -311,6 +321,8 @@ sketchybar --add item title_poll left \
     script="$PLUGIN_DIR/title_poll.sh"
 
 ##### Right: clock (rightmost) #################################################
+# clock.sh sets both labels and re-arms the clock's timer for the next minute
+# boundary, so the time flips on the minute and the script runs once a minute.
 sketchybar --add item clock right \
   --set clock \
     icon.drawing=off \
@@ -318,17 +330,16 @@ sketchybar --add item clock right \
     label.color=$FG \
     label.padding_left=6 \
     label.padding_right=14 \
-    update_freq=5 \
-    script="ISLAND=clock_island $PLUGIN_DIR/clock.sh" \
-  --subscribe clock mouse.clicked mouse.entered mouse.exited
+    update_freq=1 \
+    script="ISLAND=clock_island TIP=calendar TIP_PARENT=clock_island $PLUGIN_DIR/clock.sh" \
+  --subscribe clock system_woke mouse.clicked mouse.entered mouse.exited
 sketchybar --add item date right \
   --set date \
     icon.drawing=off \
     label.color=$FG_DARK \
     label.padding_left=14 \
     label.padding_right=0 \
-    update_freq=60 \
-    script="ISLAND=clock_island $PLUGIN_DIR/clock.sh" \
+    script="ISLAND=clock_island TIP=calendar TIP_PARENT=clock_island $PLUGIN_DIR/clock.sh" \
   --subscribe date mouse.clicked mouse.exited.global mouse.entered mouse.exited \
   --add bracket clock_island date clock \
   --set clock_island "${island[@]}" "${popup[@]}" popup.align=right   # calendar hangs from the island
@@ -337,12 +348,15 @@ sketchybar --add item date right \
 # Today's row is split: the days before today go in the icon (same font, so the
 # monospace grid holds) and the label starts at today, with a fixed 20px width so
 # its background is a ring around today's number only (the rest of the week overflows it).
+# The icon is sized by character advance (typographical_width), not by its visible
+# glyphs, so its spaces count and the label lands exactly on today's column.
 # label.background.drawing=off must come after the colour: setting a colour switches it on.
 for i in 0 1 2 3 4 5 6 7; do
   sketchybar --add item "cal.$i" popup.clock_island \
     --set "cal.$i" "${popup_row[@]}" \
       icon.drawing=off \
       icon.font="$FONT:$LABEL_STYLE:13.0" \
+      icon.font.typographical_width=on \
       icon.color=$FG \
       icon.padding_left=12 \
       icon.padding_right=8 \
@@ -367,14 +381,15 @@ sketchybar --set cal.0 label.font="$TEXT_FONT:Bold:14.0" label.color=$ACCENT bac
 
 spacer gap.clock right 8
 
-##### Right: status island — cpu / temp / mem │ wifi / volume / battery ########
+##### Right: status island — cpu / temp / mem │ awake / net / volume / battery ##
 # One island (status_island, bracketed at the end of this section) with a thin
-# divider between the two groups.
+# divider between the two groups. Every module but volume has a hover tooltip
+# (TIP=…, its own popup, filled by plugins/tooltip.sh).
 sketchybar --add item battery right \
   --set battery \
     label.padding_right=13 \
     update_freq=120 \
-    script="ISLAND=status_island $PLUGIN_DIR/battery.sh" \
+    script="ISLAND=status_island TIP=battery $PLUGIN_DIR/battery.sh" \
   --subscribe battery system_woke power_source_change mouse.clicked mouse.exited.global mouse.entered mouse.exited \
   \
   --add item volume right \
@@ -388,29 +403,38 @@ sketchybar --add item battery right \
     icon.padding_right=8 \
     label.drawing=off \
     update_freq=30 \
-    script="ISLAND=status_island WIFI_DEV=$WIFI_DEV $PLUGIN_DIR/wifi.sh" \
-    click_script="open 'x-apple.systempreferences:com.apple.wifi-settings-extension'" \
-  --subscribe wifi wifi_change system_woke mouse.entered mouse.exited mouse.clicked
+    script="ISLAND=status_island TIP=network WIFI_DEV=$WIFI_DEV $PLUGIN_DIR/wifi.sh" \
+  --subscribe wifi wifi_change system_woke mouse.entered mouse.exited mouse.clicked \
+  \
+  --add item caffeinate right \
+  --set caffeinate \
+    icon="$ICON_COFFEE_OFF" \
+    icon.padding_left=12 \
+    icon.padding_right=4 \
+    label.drawing=off \
+    script="ISLAND=status_island TIP=caffeinate $PLUGIN_DIR/caffeinate.sh" \
+  --subscribe caffeinate system_woke mouse.entered mouse.exited mouse.clicked
 
 divider divider.status right
 
 # cpu / temperature / memory
-# CPU temperature comes from a tiny C helper (no sudo, no brew package). Build it
-# on first run or when its source changes; skip if the Xcode CLT aren't installed
-# (calling the /usr/bin/clang stub would pop up an install dialog). Without the
-# helper the temperature just stays hidden.
-TEMP_HELPER="$CONFIG_DIR/helpers/cpu_temp"
-if { [ ! -x "$TEMP_HELPER" ] || [ "$TEMP_HELPER.c" -nt "$TEMP_HELPER" ]; } && xcode-select -p >/dev/null 2>&1; then
-  clang -O2 -w -framework IOKit -framework CoreFoundation -o "$TEMP_HELPER" "$TEMP_HELPER.c" \
-    || echo "sketchybar: could not build $TEMP_HELPER" >&2
+# All three (plus the sparkline) are drawn by the hidden `stats` item below from
+# one run of a tiny C helper (no sudo, no brew package): current CPU %, CPU die
+# temperature, memory in use. Build it on first run or when its source changes;
+# skip if the Xcode CLT aren't installed (calling the /usr/bin/clang stub would
+# pop up an install dialog). Without the helper plugins/stats.sh falls back to
+# ps/sysctl and the temperature stays hidden.
+STATS_HELPER="$CONFIG_DIR/helpers/stats"
+if { [ ! -x "$STATS_HELPER" ] || [ "$STATS_HELPER.c" -nt "$STATS_HELPER" ]; } && xcode-select -p >/dev/null 2>&1; then
+  clang -O2 -w -framework IOKit -framework CoreFoundation -o "$STATS_HELPER" "$STATS_HELPER.c" \
+    || echo "sketchybar: could not build $STATS_HELPER" >&2
 fi
 
 sketchybar --add item memory right \
   --set memory \
     icon="$ICON_MEMORY" \
     label.padding_right=12 \
-    update_freq=10 \
-    script="ISLAND=status_island $PLUGIN_DIR/memory.sh" \
+    script="ISLAND=status_island TIP=memory $PLUGIN_DIR/hover.sh" \
     click_script="open -a 'Activity Monitor'" \
   --subscribe memory mouse.entered mouse.exited mouse.clicked \
   \
@@ -418,8 +442,7 @@ sketchybar --add item memory right \
   --set cpu_temp \
     drawing=off \
     icon="$ICON_TEMP" \
-    update_freq=5 \
-    script="ISLAND=status_island $PLUGIN_DIR/cpu_temp.sh" \
+    script="ISLAND=status_island TIP=cpu TIP_PARENT=cpu $PLUGIN_DIR/hover.sh" \
     click_script="open -a 'Activity Monitor'" \
   --subscribe cpu_temp mouse.entered mouse.exited mouse.clicked \
   \
@@ -433,19 +456,37 @@ sketchybar --add item memory right \
     background.height=14 \
     graph.line_width=1.5 \
     graph.color=$ACCENT \
+    script="ISLAND=status_island TIP=cpu TIP_PARENT=cpu $PLUGIN_DIR/hover.sh" \
     click_script="open -a 'Activity Monitor'" \
+  --subscribe cpu.graph mouse.entered mouse.exited \
   \
   --add item cpu right \
   --set cpu \
     icon="$ICON_CPU" \
     icon.padding_left=13 \
-    update_freq=5 \
-    script="ISLAND=status_island NCPU=$NCPU $PLUGIN_DIR/cpu.sh" \
+    script="ISLAND=status_island TIP=cpu $PLUGIN_DIR/hover.sh" \
     click_script="open -a 'Activity Monitor'" \
   --subscribe cpu mouse.entered mouse.exited mouse.clicked \
   \
-  --add bracket status_island cpu cpu.graph cpu_temp memory divider.status wifi volume battery \
+  --add item stats right \
+  --set stats \
+    drawing=off \
+    updates=on \
+    update_freq=5 \
+    script="NCPU=$NCPU $PLUGIN_DIR/stats.sh" \
+  --subscribe stats system_woke \
+  \
+  --add bracket status_island cpu cpu.graph cpu_temp memory divider.status caffeinate wifi volume battery \
   --set status_island "${island[@]}" "${popup[@]}" popup.align=left
+
+# Hover tooltips. CPU/memory rows put the number in a right-aligned monospace
+# column (the icon slot) and the process name after it.
+proc_rows=(icon.font="$FONT:$LABEL_STYLE:12.0" icon.width=52 icon.align=right icon.padding_left=6)
+tooltip cpu center "${proc_rows[@]}"
+tooltip memory center "${proc_rows[@]}"
+tooltip caffeinate center
+tooltip wifi center
+tooltip battery center
 
 # Battery and volume popups hang from the whole status island, as wide as it
 # (battery.sh / volume.sh show one set of rows and hide the other).
@@ -484,14 +525,6 @@ sketchybar --add slider volume.slider popup.status_island 180 \
     click_script="sketchybar --set status_island popup.drawing=off; open 'x-apple.systempreferences:com.apple.Sound-Settings.extension'" \
   --subscribe volume.settings mouse.entered mouse.exited
 
-##### Bar glass (per display, split around a notch) #############################
-sketchybar --add item bar_bg left \
-  --set bar_bg \
-    drawing=off \
-    updates=on \
-    script="$PLUGIN_DIR/bar_bg.sh" \
-  --subscribe bar_bg display_change
-
 
 ##### Go #######################################################################
 # Reload on save, like Hyprland does with hyprland.conf.
@@ -500,7 +533,7 @@ sketchybar --hotload on
 sketchybar --update
 
 # Slide the bar down into place (it was built off-screen at y_offset=-50).
-sketchybar --animate tanh 25 --bar y_offset=10
+sketchybar --animate tanh 25 --bar y_offset=4
 
 # Done: forget our PID (unless a newer run already replaced it).
 [ "$(cat "$PIDFILE" 2>/dev/null)" = "$$" ] && rm -f "$PIDFILE"
