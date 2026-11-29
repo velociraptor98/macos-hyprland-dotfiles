@@ -3,7 +3,7 @@
 //   <cpu %> <temp °C or -> <memory used %>        e.g. "12 41 24"
 //
 // Built automatically by sketchybarrc (needs Xcode CLT):
-//   clang -O2 -framework IOKit -framework CoreFoundation -o stats stats.c
+//   clang -O2 -w -framework IOKit -framework CoreFoundation -o stats stats.c
 // Run as `stats <state file>`; plugins/stats.sh calls it every few seconds.
 //
 // CPU: share of non-idle ticks across all cores *since the previous run*, so it
@@ -107,12 +107,21 @@ static int cpu_temp(void) {
   const void *vals[] = {p, u};
   CFDictionaryRef match = CFDictionaryCreate(NULL, keys, vals, 2, &kCFTypeDictionaryKeyCallBacks,
                                              &kCFTypeDictionaryValueCallBacks);
+  CFRelease(p);
+  CFRelease(u);
 
   IOHIDEventSystemClientRef client = IOHIDEventSystemClientCreate(kCFAllocatorDefault);
-  if (!client) return -1;
+  if (!client) {
+    CFRelease(match);
+    return -1;
+  }
   IOHIDEventSystemClientSetMatching(client, match);
+  CFRelease(match);
   CFArrayRef services = IOHIDEventSystemClientCopyServices(client);
-  if (!services) return -1;
+  if (!services) {
+    CFRelease(client);
+    return -1;
+  }
 
   double sum = 0;
   int n = 0;
@@ -131,6 +140,8 @@ static int cpu_temp(void) {
     CFRelease(ev);
     if (t > 0 && t < 150) { sum += t; n++; }  // skip unplugged/garbage readings
   }
+  CFRelease(services);
+  CFRelease(client);
   return n ? (int)(sum / n + 0.5) : -1;
 }
 

@@ -79,12 +79,12 @@ has_font "$APP_FONT" && APP_ICONS=on
 
 ##### Bar ######################################################################
 # The bar window is transparent: each island draws its own glass and shadow.
-# The window is 12px taller than the 32px islands (6px above and below) so their
-# bottom edge and shadow aren't clipped; y_offset=4 keeps the islands at 10px from
-# the top (= AeroSpace's gap), spanning y 10–42.
+# The window is 12px taller than the 28px islands (6px above and below) so their
+# bottom edge and shadow aren't clipped; y_offset=-1 puts the islands 5px from the
+# top of the screen, spanning y 5–33.
 sketchybar --bar \
   position=top \
-  height=44 \
+  height=40 \
   y_offset=-50 \
   margin=10 \
   padding_left=0 \
@@ -256,8 +256,8 @@ sketchybar --add item mode left \
     drawing=off \
     updates=on \
     padding_left=8 \
-    background.height=32 \
-    background.corner_radius=16 \
+    background.height=28 \
+    background.corner_radius=14 \
     icon.padding_left=12 \
     label.padding_right=12 \
     label.font="$TEXT_FONT:Bold:12.0" \
@@ -533,7 +533,7 @@ sketchybar --hotload on
 sketchybar --update
 
 # Slide the bar down into place (it was built off-screen at y_offset=-50).
-sketchybar --animate tanh 25 --bar y_offset=4
+sketchybar --animate tanh 25 --bar y_offset=-1
 
 # Done: forget our PID (unless a newer run already replaced it).
 [ "$(cat "$PIDFILE" 2>/dev/null)" = "$$" ] && rm -f "$PIDFILE"

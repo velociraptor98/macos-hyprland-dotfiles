@@ -10,16 +10,15 @@
 
 source "$CONFIG_DIR/colors.sh"
 source "$CONFIG_DIR/plugins/popup.sh"
+source "$CONFIG_DIR/plugins/tip.sh"   # TIP_DIR, tip_close
 
 MODE="${1:-click}"
-RUNDIR="${SKETCHYBAR_RUNDIR:-$(getconf DARWIN_USER_TEMP_DIR)sketchybar}"
-PINNED="$RUNDIR/pinned.clock_island"
-OPEN="$RUNDIR/tipopen.clock_island"
-mkdir -m 700 -p "$RUNDIR"
+PINNED="$TIP_DIR/pinned.clock_island"
+OPEN="$TIP_DIR/tipopen.clock_island"
+mkdir -m 700 -p "$TIP_DIR"
 
 if [ "$MODE" = click ] && [ -e "$PINNED" ]; then      # pinned: second click closes
-  rm -f "$PINNED" "$OPEN"
-  island_popup_close clock_island
+  tip_close clock_island
   exit 0
 fi
 if [ "$MODE" = hover ] && { [ -e "$PINNED" ] || [ -e "$OPEN" ]; }; then
@@ -63,11 +62,9 @@ while IFS= read -r line; do
     before="${padded%%" $day "*} "                # everything up to today's digits, spaces included
     rest="${padded:${#before}}"                   # today's digits onwards
     xoff=$(( ${#day} * CHAR / 2 - RING / 2 ))     # centre the ring on the digits
-    # The icon is measured by character advance (typographical_width, set in
-    # sketchybarrc), spaces included, so the label starts exactly on today's
-    # column, the same place the plain rows put it (they draw from padding 12 too).
-    # The indent can't come from label.padding_left: the ring is the label's
-    # background, which starts at the label's edge, before any padding.
+    # The icon is sized by character advance (typographical_width, sketchybarrc),
+    # spaces included, so the label lands on today's column. (The indent can't be
+    # label.padding_left: the ring is the label's background, drawn before padding.)
     args+=(--set "$row" drawing=on icon.drawing=on icon="$before"
       icon.padding_right=0 label.padding_left=0)
     args+=(label="$rest" label.color=$color label.width=$RING

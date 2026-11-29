@@ -13,8 +13,7 @@ case "$SENDER" in
     ;;
   mouse.exited.global)
     source "$CONFIG_DIR/plugins/tip.sh"
-    tip_hide clock_island
-    tip_close clock_island   # also unpins
+    tip_hide clock_island   # also unpins a clicked-open calendar
     exit 0
     ;;
 esac

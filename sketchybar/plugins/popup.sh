@@ -27,20 +27,20 @@ island_width() { # island [min_width] -> $W (all displays draw it the same width
 }
 
 island_popup_toggle() { # island "rows" "other rows" [min_width]
-  local island="$1" rows="$2" others="$3" minw="${4:-0}" first="${2%% *}" row w
+  local island="$1" rows="$2" others="$3" minw="${4:-0}" first="${2%% *}" row
   if popup_is_open "$island" &&
      sketchybar --query "$first" | awk '/"drawing"/ { print; exit }' | grep -q '"on"'; then
     island_popup_close "$island"
     return
   fi
 
-  island_width "$island" "$minw"; w=$W
+  island_width "$island" "$minw"
 
   local args=()
   for row in $rows; do
     case "$row" in
-      *slider*) args+=(--set "$row" slider.width=$((w - 24))) ;;   # 12px padding each side
-      *)        args+=(--set "$row" width="$w") ;;
+      *slider*) args+=(--set "$row" slider.width=$((W - 24))) ;;   # 12px padding each side
+      *)        args+=(--set "$row" width="$W") ;;
     esac
     [ -n "$others" ] && args+=(--set "$row" drawing=on)
   done

@@ -50,5 +50,5 @@ sketchybar --set "$NAME" drawing=on icon="$icon" label="$label" background.color
            --set '/mode\.hint\..*/' drawing=off \
            --set "/mode\.hint\.$mode\..*/" drawing=on \
            --set mode.hint.title icon.color=$color drawing=on \
-           --animate tanh 10 --set "$NAME" background.height=32 icon.color=$BG_SOLID label.color=$BG_SOLID
+           --animate tanh 10 --set "$NAME" background.height=28 icon.color=$BG_SOLID label.color=$BG_SOLID
 popup_open "$NAME"

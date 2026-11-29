@@ -16,8 +16,8 @@ island=(
   background.color=$BG
   background.border_color=$EDGE
   background.border_width=1
-  background.corner_radius=16
-  background.height=32
+  background.corner_radius=14
+  background.height=28
   background.shadow.drawing=on
   background.shadow.color=$SHADOW
   background.shadow.angle=90
@@ -68,11 +68,12 @@ tooltip() { # parent align [extra props for the non-heading rows...]
   args=(--set "$parent" "${popup[@]}" popup.align="$align")
   for ((i = 0; i < TIP_N; i++)); do
     args+=(--add item "tip.$parent.$i" "popup.$parent"
-           --set "tip.$parent.$i" "${popup_row[@]}" drawing=off label.font="$TEXT_FONT:Semibold:12.0")
+           --set "tip.$parent.$i" "${popup_row[@]}" drawing=off)
     if [ "$i" = 0 ]; then
       args+=(label.font="$TEXT_FONT:Bold:13.0" label.color=$FG)
     else
-      args+=(label.color=$FG_DARK icon.color=$ICON_DIM background.height=24 "$@")
+      args+=(label.font="$TEXT_FONT:Semibold:12.0" label.color=$FG_DARK icon.color=$ICON_DIM
+             background.height=24 "$@")
     fi
   done
   sketchybar "${args[@]}"
